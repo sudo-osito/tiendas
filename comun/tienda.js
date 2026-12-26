@@ -6,7 +6,7 @@ const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(T.pre+k))??d}catch(
 const U=new URLSearchParams(location.search),P=T.P,por=id=>P.find(p=>p.id===id),CAT=Object.fromEntries(T.cats.map(c=>[c.id,c]));
 const mUrl=m=>T.mu[m]?T.mu[m]+'.html':'productos.html?marca='+encodeURIComponent(m),BD=document.body.dataset;
 const suelto=P.filter(p=>!p.pack),dcto=p=>p.antes?Math.round((1-p.p/p.antes)*100):0,una=p=>p.por>1?p.p/p.por:0;
-let zona=T.envio.find(z=>z.r===lee('zona'))||T.envio[0],items=lee('items',{});
+let zona=T.envio.find(z=>z.r===lee('zona'))||null,items=lee('items',{});
 Object.keys(items).forEach(k=>{if(!por(k)||!(items[k]>0))delete items[k]});
 if(U.has('ejemplo')&&!Object.keys(items).length)T.ejemplo.forEach(i=>items[i]=1);
 
@@ -21,13 +21,13 @@ const card=p=>`<article class="card${p.pack?' pk':''}"><div class="ph"><a href="
 /* carro */
 const C={n:()=>Object.values(items).reduce((a,b)=>a+b,0),L:()=>Object.keys(items).map(i=>({p:por(i),n:items[i]})),sub(){return this.L().reduce((a,l)=>a+l.p.p*l.n,0)},
  ahorro(){return this.L().reduce((a,l)=>a+((l.p.antes||l.p.p)-l.p.p)*l.n,0)},grande(){return this.L().some(l=>l.p.grande||(l.p.pack||[]).some(i=>por(i).grande))},
- env(){return this.n()?this.grande()?zona.g:zona.v:0},tot(){return this.sub()+this.env()},
+ env(){return this.n()&&zona?this.grande()?zona.g:zona.v:0},tot(){return this.sub()+this.env()},
  pone(i,n){n=Math.max(0,Math.min(9,n));if(n)items[i]=n;else delete items[i];pon('items',items);pinta()}};
-const costo=p=>p.grande||(p.pack||[]).some(i=>por(i).grande)?zona.g:zona.v;
 const linea=({p,n})=>`<li class="lin" data-id="${p.id}"><a class="lf" href="${p.u}.html" tabindex="-1" aria-hidden="true">${foto(p)}</a><div><span class="mk">${p.marca}</span><a href="${p.u}.html">${p.n}</a><div class="cant"><button data-d="-1" aria-label="Quitar uno">−</button><output>${n}</output><button data-d="1" aria-label="Agregar uno">+</button></div></div><div class="lp"><b>${clp(p.p*n)}</b>${p.antes?`<s>${clp(p.antes*n)}</s>`:''}<button class="qui" data-q>Quitar</button></div></li>`;
-const cuenta=()=>`<dl class="cta"><div><dt>${C.n()===1?'1 producto':C.n()+' productos'}</dt><dd>${clp(C.sub()+C.ahorro())}</dd></div>${C.ahorro()?`<div class="aho"><dt>Descuentos</dt><dd>-${clp(C.ahorro())}</dd></div>`:''}<div><dt>Despacho a ${zona.r}<small>${zona.d} días hábiles${C.grande()?', producto grande':''}</small></dt><dd>${clp(C.env())}</dd></div><div class="tt"><dt>Total</dt><dd data-total>${clp(C.tot())}</dd></div></dl>`;
+/* el despacho se calcula solo en el pago (Max, 26-dic) */
+const cuenta=pago=>`<dl class="cta"><div><dt>${C.n()===1?'1 producto':C.n()+' productos'}</dt><dd>${clp(C.sub()+C.ahorro())}</dd></div>${C.ahorro()?`<div class="aho"><dt>Descuentos</dt><dd>-${clp(C.ahorro())}</dd></div>`:''}${pago?`<div><dt>Despacho${zona?` a ${zona.r}<small>${zona.d} días hábiles${C.grande()?', producto grande':''}</small>`:''}</dt><dd>${zona?clp(C.env()):'Elige tu región'}</dd></div>`:''}<div class="tt"><dt>${pago&&zona?'Total':'Subtotal'}</dt><dd data-total>${clp(pago?C.tot():C.sub())}</dd></div></dl>${pago?'':'<p class="dsp">El despacho se calcula al pagar.</p>'}`;
 const cruza=()=>{const L=C.L().map(l=>l.p.id);const c=[...new Set(L.flatMap(i=>T.cruce[i]||T.cruce[por(i).cat]||[]))].filter(i=>!L.includes(i)&&por(i)).slice(0,2);return c.length?`<div class="cru"><h3>${T.crut}</h3>${c.map(i=>{const p=por(i);return`<div>${foto(p)}<p><a href="${por(i).u}.html">${p.marca} ${p.n}</a><b>${clp(p.p)}</b></p><button class="btn b2 ch" data-mas="${i}">Agregar</button></div>`}).join('')}</div>`:''};
-function pinta(){$$('[data-carro]').forEach(e=>{e.textContent=C.n();e.hidden=!C.n()});$$('[data-zona]').forEach(e=>e.textContent=zona.r);$$('[data-env]').forEach(e=>e.textContent=clp(zona.v));$$('[data-envg]').forEach(e=>e.textContent=clp(zona.g));$$('[data-dias]').forEach(e=>e.textContent=zona.d);
+function pinta(){$$('[data-carro]').forEach(e=>{e.textContent=C.n();e.hidden=!C.n()});
  const c=$('#d-carro .cu');if(c)c.innerHTML=C.n()?`<ul class="lins">${C.L().map(linea).join('')}</ul>${cruza()}`:T.vacio;const f=$('#d-carro .ft');if(f){f.innerHTML=C.n()?cuenta()+'<a class="btn" href="pago.html">Ir a pagar</a><a class="lk" href="carro.html">Ver el carro completo</a>':'<a class="btn" href="productos.html">Ver productos</a>'}
  dispatchEvent(new Event('carro'))}
 const agrega=(i,n=1,abre=1)=>{C.pone(i,(items[i]||0)+n);if(abre)abrir('carro');const b=$('.top .car');b.classList.remove('salta');void b.offsetWidth;b.classList.add('salta')};
@@ -40,10 +40,9 @@ document.addEventListener('click',e=>{const t=e.target;let x;
  if(x=t.closest('[data-abre]')){e.preventDefault();return abrir(x.dataset.abre)}
  if(x=t.closest('[data-mas]')){agrega(x.dataset.mas,1);return}
  if(x=t.closest('.lin button')){const i=x.closest('.lin').dataset.id;C.pone(i,'q'in x.dataset?0:items[i]+ +x.dataset.d);return}
- if(x=t.closest('[data-r]')){ir(x.dataset.r);const d=x.closest('dialog');if(d)d.close();return}
  if(x=t.closest('.fl')){const r=$('.riel',x.closest('.rz'));r.scrollBy({left:+x.dataset.f*r.clientWidth*.86,behavior:'smooth'})}
  const m=$('.mega');if(m&&!m.hidden&&!t.closest('.mega')&&!t.closest('.bcat'))mega(false);if(!t.closest('.busca'))sug(false)});
-const ir=r=>{zona=T.envio.find(z=>z.r===r);pon('zona',r);pinta();$$('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));$$('select[data-regs]').forEach(s=>s.value=r)};
+const ir=r=>{zona=T.envio.find(z=>z.r===r)||null;pon('zona',r);pinta()};
 const mega=v=>{const m=$('.mega'),b=$('.bcat');m.hidden=!v;b.setAttribute('aria-expanded',v);document.body.classList.toggle('mg',v)};
 if($('.bcat')){$('.bcat').onclick=()=>mega($('.mega').hidden);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('.mega').hidden){mega(false);$('.bcat').focus()}})}
 
@@ -60,8 +59,7 @@ if(bi){bi.value=U.get('q')||'';const dib=()=>{const t=bi.value.trim();if(!t){sg.
 const elige=q=>{const[k,v]=q.split(':');return k==='ofertas'?suelto.filter(p=>p.antes).sort((a,b)=>dcto(b)-dcto(a)):k==='cat'?suelto.filter(p=>v.split(',').includes(p.cat)):k==='bajo'?suelto.filter(p=>p.p<=+v).sort((a,b)=>b.p-a.p):k==='packs'?P.filter(p=>p.pack):k==='marca'?suelto.filter(p=>p.marca===v):v.split(',').map(por)};
 $$('[data-riel]').forEach(r=>{r.innerHTML=elige(r.dataset.riel).slice(0,+(r.dataset.max||12)).map(card).join('')});
 const flechas=()=>$$('.rz').forEach(z=>{const r=$('.riel',z),a=$$('.fl',z);if(!r||!a.length)return;const f=()=>{const s=r.scrollWidth-r.clientWidth;a[0].disabled=r.scrollLeft<8;a[1].disabled=r.scrollLeft>s-8;a.forEach(x=>x.hidden=s<8)};r.onscroll=f;f()});flechas();addEventListener('resize',flechas);
-$$('select[data-regs]').forEach(s=>{s.innerHTML=T.envio.map(z=>`<option>${z.r}</option>`).join('');s.value=zona.r;s.onchange=()=>ir(s.value)});
-$$('[data-regb]').forEach(s=>s.innerHTML=T.envio.map(z=>`<button data-r="${z.r}" aria-pressed="${z.r===zona.r}">${z.r}</button>`).join(''));
+$$('select[data-regs]').forEach(s=>{s.value=zona?.r||'';s.onchange=()=>ir(s.value)});
 
 /* listado */
 if($('#lista')){const S={cat:BD.cat||'',marca:BD.marca?[BD.marca]:U.getAll('marca'),forma:U.getAll('forma'),q:(U.get('q')||'').trim(),max:+U.get('max')||0,of:U.get('of')||'',o:U.get('o')||''};
@@ -89,10 +87,9 @@ if($('#ficha')){const p=por(BD.p),c=CAT[p.cat]||{};let n=1,sab=p.sab?.[0];
  ${p.pack?`<ul class="tra">${[...new Set(p.pack)].map(i=>{const q=por(i),k=p.pack.filter(x=>x===i).length;return`<li>${foto(q)}<a href="${por(i).u}.html">${k>1?k+' x ':''}${q.marca} ${q.n}</a><span>${clp(q.p*k)}</span></li>`}).join('')}</ul>`:''}
  ${p.sab?`<fieldset class="sab"><legend>Sabor</legend><div class="chs">${p.sab.map((s,i)=>`<label><input type="radio" name="sab" value="${s}"${i?'':' checked'}><span>${s}</span></label>`).join('')}</div></fieldset>`:''}
  <div class="add"><div class="cant"><button data-n="-1" aria-label="Uno menos">−</button><output id="nn">1</output><button data-n="1" aria-label="Uno más">+</button></div><button class="btn" id="add"></button></div>
- <div class="des"><label>Despacho a <select data-regs></select></label><p><b id="ce"></b><span id="de"></span></p><p class="to">Total puesto en tu casa <b id="to"></b></p></div>
  <ul class="gar">${T.gar.map(g=>`<li><b>${g[0]}</b> ${g[1]}</li>`).join('')}</ul></div>`;
- const tot=()=>{$('#nn').textContent=n;$('#add').textContent=`Agregar al carro, ${clp(p.p*n)}`;$('#ce').textContent=clp(costo(p));$('#de').textContent=` en ${zona.d} días hábiles`;$('#to').textContent=clp(p.p*n+costo(p))};
- $$('#ficha select[data-regs]').forEach(s=>{s.innerHTML=T.envio.map(z=>`<option>${z.r}</option>`).join('');s.value=zona.r;s.onchange=()=>ir(s.value)});addEventListener('carro',tot);tot();
+ const tot=()=>{$('#nn').textContent=n;$('#add').textContent=`Agregar al carro, ${clp(p.p*n)}`;};
+ addEventListener('carro',tot);tot();
  $('#add').onclick=()=>agrega(p.id,n);$$('[data-n]').forEach(b=>b.onclick=()=>{n=Math.max(1,Math.min(9,n+ +b.dataset.n));tot()});
  const gr=$('#gr'),G=$$('[data-g]');G.forEach(b=>b.onclick=()=>gr.scrollTo({left:gr.clientWidth*b.dataset.g,behavior:'smooth'}));gr.onscroll=()=>{const k=Math.round(gr.scrollLeft/gr.clientWidth);G.forEach((b,i)=>b.setAttribute('aria-pressed',i===k))};
  const fj=document.createElement('div');fj.className='fija';fj.innerHTML=`<div class="w">${foto(p)}<p><b>${p.n}</b><span>${clp(p.p)}</span></p><button class="btn">Agregar al carro</button></div>`;document.body.append(fj);$('.btn',fj).onclick=()=>$('#add').click();new IntersectionObserver(([e])=>fj.classList.toggle('on',!e.isIntersecting&&e.boundingClientRect.top<200),{rootMargin:'0px 0px 100000px 0px'}).observe($('#add'));
@@ -104,14 +101,13 @@ if($('#ficha')){const p=por(BD.p),c=CAT[p.cat]||{};let n=1,sab=p.sab?.[0];
  $('#otros [data-riel]').innerHTML=[...new Set([...cz.map(por),...her.slice(p.pack?0:3),...elige('ofertas'),...elige('bajo:30000')])].filter(x=>x!==p&&!x.grande).slice(0,8).map(card).join('');flechas()}
 
 /* carro completo */
-if($('#carro')){const dib=()=>{$('#carro').innerHTML=C.n()?`<h1>Tu carro</h1><div class="col2"><div><ul class="lins g">${C.L().map(linea).join('')}</ul>${cruza()}</div><aside class="res"><label>Despacho a <select data-regs>${T.envio.map(z=>`<option${z===zona?' selected':''}>${z.r}</option>`).join('')}</select></label>${cuenta()}<a class="btn" href="pago.html">Ir a pagar</a><p>Este es el total final. En el pago no se suma nada más.</p></aside></div>`:`<div class="nada"><h1>Tu carro está vacío</h1><p>${T.nada}</p><a class="btn" href="productos.html">Ver productos</a></div>`;const s=$('#carro select');if(s)s.onchange=()=>ir(s.value)};addEventListener('carro',dib)}
+if($('#carro')){const dib=()=>{$('#carro').innerHTML=C.n()?`<h1>Tu carro</h1><div class="col2"><div><ul class="lins g">${C.L().map(linea).join('')}</ul>${cruza()}</div><aside class="res"><h2>Resumen</h2>${cuenta()}<a class="btn" href="pago.html">Ir a pagar</a></aside></div>`:`<div class="nada"><h1>Tu carro está vacío</h1><p>${T.nada}</p><a class="btn" href="productos.html">Ver productos</a></div>`};addEventListener('carro',dib)}
 /* pago */
-if($('#pago')){if(!C.n())location.replace('carro.html');const f=$('#pago'),dib=()=>{$('#mini').innerHTML=C.L().map(({p,n})=>`<li>${foto(p)}<span>${p.marca} ${p.n}${n>1?`<small>${n} unidades</small>`:''}</span><b>${clp(p.p*n)}</b></li>`).join('');$('#cta').innerHTML=cuenta();$('#pa').textContent='Pagar '+clp(C.tot())};addEventListener('carro',dib);
- const rev=i=>{const m=!i.checkValidity();i.closest('.cam').classList.toggle('mal',m);i.setAttribute('aria-invalid',m);return!m},R=$$('input[required]',f);R.forEach(i=>{i.onblur=()=>i.value&&rev(i);i.oninput=()=>i.closest('.cam').classList.contains('mal')&&rev(i)});
+if($('#pago')){if(!C.n())location.replace('carro.html');const f=$('#pago'),dib=()=>{$('#mini').innerHTML=C.L().map(({p,n})=>`<li>${foto(p)}<span>${p.marca} ${p.n}${n>1?`<small>${n} unidades</small>`:''}</span><b>${clp(p.p*n)}</b></li>`).join('');$('#cta').innerHTML=cuenta(1);$('#pa').textContent=zona?'Pagar '+clp(C.tot()):'Pagar'};addEventListener('carro',dib);
+ const rev=i=>{const m=!i.checkValidity();i.closest('.cam').classList.toggle('mal',m);i.setAttribute('aria-invalid',m);return!m},R=$$('input[required],select[required]',f);R.forEach(i=>{i.onblur=()=>i.value&&rev(i);i.oninput=()=>i.closest('.cam').classList.contains('mal')&&rev(i)});
  f.onsubmit=e=>{e.preventDefault();const M=R.filter(i=>!rev(i));if(M.length)return M[0].focus();location.href='gracias.html?medio='+encodeURIComponent(f.medio.value)}}
-if($('#gracias')){if(!C.n())T.ejemplo.forEach(i=>items[i]=1);$('#mini').innerHTML=C.L().map(({p,n})=>`<li>${foto(p)}<span>${p.marca} ${p.n}${n>1?`<small>${n} unidades</small>`:''}</span><b>${clp(p.p*n)}</b></li>`).join('');$('#cta').innerHTML=cuenta();$('#gp').textContent=U.get('medio')==='Transferencia'?`Falta la transferencia por ${clp(C.tot())}. Los datos van en el correo, y despachamos cuando llegue.`:'Te mandamos la boleta y el número de pedido por correo.';items={};pon('items',{})}
+if($('#gracias')){zona=zona||T.envio[0];if(!C.n())T.ejemplo.forEach(i=>items[i]=1);$('#mini').innerHTML=C.L().map(({p,n})=>`<li>${foto(p)}<span>${p.marca} ${p.n}${n>1?`<small>${n} unidades</small>`:''}</span><b>${clp(p.p*n)}</b></li>`).join('');$('#cta').innerHTML=cuenta(1);$('#gp').textContent=U.get('medio')==='Transferencia'?`Falta la transferencia por ${clp(C.tot())}. Los datos van en el correo, y despachamos cuando llegue.`:'Te mandamos la boleta y el número de pedido por correo.';items={};pon('items',{})}
 $$('form[data-msg]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const M=$$('[required]',f).filter(i=>{const m=!i.checkValidity();i.closest('.cam').classList.toggle('mal',m);return m});if(M.length)return M[0].focus();$('[role=status]',f).textContent=f.dataset.msg});
-if($('#regt'))$('#regt').innerHTML=T.envio.map(z=>`<tr><td>${z.r}</td><td>${clp(z.v)}</td><td>${clp(z.g)}</td><td>${z.d}</td></tr>`).join('');
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 pinta();if(window.marca)marca();
 if(parent!==window)parent.postMessage({vista:location.pathname.split('/').pop().replace('.html','')||'index'},'*');
