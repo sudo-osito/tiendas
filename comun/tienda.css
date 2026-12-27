@@ -116,3 +116,5 @@ section{padding-block:clamp(24px,2.5vw,36px)}.conf{padding-block:0}.hero{padding
 .card h3,.mej h3{overflow-wrap:anywhere;hyphens:auto}@media(max-width:1100px) and (min-width:761px){.hb .ir{display:none}}
 .packs .ph{aspect-ratio:auto}
 @media(max-width:760px){.mejs,.muro,.packs{scroll-padding-inline:16px}.mejs>*,.muro figure,.packs>*{scroll-snap-align:start}.card .pr{gap:5px}.card .pr b{font-size:18px}.card .pr s{font-size:13px}}
+
+.legal{max-width:46em;margin-inline:auto;padding-block:36px 64px}.legal h2{margin-top:28px;font-size:21px}.legal p,.legal li{margin-top:10px;line-height:1.6}.legal ul{padding-left:20px;list-style:disc}.legal a{text-decoration:underline}
